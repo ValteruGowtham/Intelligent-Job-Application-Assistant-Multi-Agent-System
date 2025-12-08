@@ -1,8 +1,9 @@
 """
 Cover Letter Writer Agent - Crafts compelling, personalized cover letters
 """
-import autogen
-from config import LLM_CONFIG, AGENT_CONFIGS
+from autogen_agentchat.agents import AssistantAgent
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+from config import OPENAI_API_KEY, AGENT_CONFIGS
 
 SYSTEM_MESSAGE = """You are the Cover Letter Writer, an expert at crafting compelling narratives that connect candidates to opportunities.
 
@@ -43,11 +44,23 @@ Make the hiring manager excited to meet this candidate.
 """
 
 
-def create_cover_letter_writer(llm_config=None):
+def create_cover_letter_writer():
     """Create the Cover Letter Writer agent"""
-    if llm_config is None:
-        llm_config = LLM_CONFIG.copy()
-        llm_config.update(AGENT_CONFIGS["cover_letter_writer"])
+    config = AGENT_CONFIGS.get("cover_letter_writer", {})
+    model = config.get("model", "gpt-3.5-turbo")
+    
+    model_client = OpenAIChatCompletionClient(
+        model=model,
+        api_key=OPENAI_API_KEY,
+        temperature=config.get("temperature", 0.8),
+        max_tokens=config.get("max_tokens", 2500),
+    )
+    
+    return AssistantAgent(
+        name="CoverLetterWriter",
+        model_client=model_client,
+        system_message=SYSTEM_MESSAGE,
+    )
     
     return autogen.AssistantAgent(
         name="CoverLetterWriter",

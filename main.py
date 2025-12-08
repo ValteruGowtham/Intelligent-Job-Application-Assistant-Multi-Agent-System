@@ -5,9 +5,9 @@ AI-powered multi-agent job application system.
 """
 import os
 import sys
-import autogen
-from config import LLM_CONFIG, APPLICATION_CONFIG
+from config import APPLICATION_CONFIG
 from utils.file_manager import FileManager
+from utils.text_to_pdf import convert_resume_to_pdf
 from workflow.pipeline import ApplicationPipeline
 
 # Import all agents
@@ -56,17 +56,6 @@ def initialize_agents():
     
     print(f"✓ Initialized {len(agents)} agents")
     return agents
-
-
-def create_user_proxy():
-    """Create user proxy agent"""
-    return autogen.UserProxyAgent(
-        name="UserProxy",
-        human_input_mode="NEVER",  # Fully autonomous
-        max_consecutive_auto_reply=10,
-        is_termination_msg=lambda x: x.get("content", "").rstrip().endswith("TERMINATE"),
-        code_execution_config={"work_dir": APPLICATION_CONFIG["work_dir"], "use_docker": False},
-    )
 
 
 def get_user_input():
@@ -141,8 +130,7 @@ def run_application_pipeline(job_description: str, user_profile: dict):
     # Initialize
     file_manager = FileManager()
     agents = initialize_agents()
-    user_proxy = create_user_proxy()
-    pipeline = ApplicationPipeline(agents, user_proxy)
+    pipeline = ApplicationPipeline(agents)
     
     # Format user profile
     profile_text = f"""
@@ -177,16 +165,47 @@ def run_application_pipeline(job_description: str, user_profile: dict):
     )
     file_manager.save_text(skills_analysis, "02_skills_gap_analysis.txt")
     
-    # Stage 3: Resume Optimization
-    resume = pipeline.run_stage(
-        "RESUME_OPTIMIZATION",
+    # Stage 3: Resume Optimization (Iterative)
+    # Step 3a: Generate draft resume
+    resume_draft = pipeline.run_stage(
+        "RESUME_OPTIMIZATION_DRAFT",
         ["ApplicationDirector", "ResumeOptimizer"],
         f"Application Director: ResumeOptimizer, please create an ATS-optimized resume "
         f"tailored specifically for this job. Highlight relevant experience and skills.\n\n"
         f"Candidate Profile:\n{profile_text}\n\n"
         f"Job Requirements:\n{job_analysis}"
     )
-    file_manager.save_text(resume, "03_optimized_resume.txt")
+    
+    # Step 3b: Get feedback from reviewer
+    resume_feedback = pipeline.run_stage(
+        "RESUME_REVIEW_DRAFT",
+        ["ApplicationDirector", "ApplicationReviewer"],
+        f"Application Director: ApplicationReviewer, please critique this draft resume. "
+        f"Look for ATS optimization issues, typos, content strength, and alignment with job requirements. "
+        f"Provide specific, actionable feedback for improvement.\n\n"
+        f"Draft Resume:\n{resume_draft}\n\n"
+        f"Job Requirements:\n{job_analysis}"
+    )
+    
+    # Step 3c: Generate final polished resume based on feedback
+    resume = pipeline.run_stage(
+        "RESUME_OPTIMIZATION_FINAL",
+        ["ApplicationDirector", "ResumeOptimizer"],
+        f"Application Director: ResumeOptimizer, please revise the resume based on the reviewer's feedback. "
+        f"Create a final polished version that addresses all the issues raised.\n\n"
+        f"Draft Resume:\n{resume_draft}\n\n"
+        f"Reviewer Feedback:\n{resume_feedback}"
+    )
+    file_manager.save_text(resume, "03_optimized_resume_final.txt")
+    
+    # Convert resume to PDF
+    try:
+        resume_txt_path = os.path.join(file_manager.get_run_dir(), "03_optimized_resume_final.txt")
+        resume_pdf_path = os.path.join(file_manager.get_run_dir(), "03_optimized_resume.pdf")
+        convert_resume_to_pdf(resume_txt_path, resume_pdf_path)
+        print("✅ Resume converted to PDF successfully!")
+    except Exception as e:
+        print(f"⚠️  Warning: Could not convert resume to PDF: {e}")
     
     # Stage 4: Cover Letter
     cover_letter = pipeline.run_stage(

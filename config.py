@@ -33,12 +33,14 @@ AGENT_CONFIGS = {
         "max_tokens": 3000,
     },
     "resume_optimizer": {
+        "model": "gpt-4o",  # High-quality model for resume writing
         "temperature": 0.7,  # Balanced creativity
-        "max_tokens": 3500,
+        "max_tokens": 1500,  # Reduced to fit within context limits
     },
     "cover_letter_writer": {
+        "model": "gpt-4o",  # High-quality model for cover letter writing
         "temperature": 0.8,  # More creative for compelling narratives
-        "max_tokens": 2500,
+        "max_tokens": 1200,  # Reduced to fit within context limits
     },
     "skills_matcher": {
         "temperature": 0.5,

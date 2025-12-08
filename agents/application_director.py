@@ -1,8 +1,9 @@
 """
 Application Director Agent - Orchestrates the entire job application pipeline
 """
-import autogen
-from config import LLM_CONFIG, AGENT_CONFIGS
+from autogen_agentchat.agents import AssistantAgent
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+from config import OPENAI_API_KEY, AGENT_CONFIGS
 
 SYSTEM_MESSAGE = """You are the Application Director, the orchestrator of an intelligent job application team.
 
@@ -28,14 +29,21 @@ Be strategic, clear, and maintain professional standards.
 """
 
 
-def create_application_director(llm_config=None):
+def create_application_director():
     """Create the Application Director agent"""
-    if llm_config is None:
-        llm_config = LLM_CONFIG.copy()
-        llm_config.update(AGENT_CONFIGS["application_director"])
+    config = AGENT_CONFIGS.get("application_director", {})
+    model = config.get("model", "gpt-3.5-turbo")
     
-    return autogen.AssistantAgent(
-        name="ApplicationDirector",
-        system_message=SYSTEM_MESSAGE,
-        llm_config=llm_config,
+    model_client = OpenAIChatCompletionClient(
+        model=model,
+        api_key=OPENAI_API_KEY,
+        temperature=config.get("temperature", 0.5),
+        max_tokens=config.get("max_tokens", 2000),
     )
+    
+    return AssistantAgent(
+        name="ApplicationDirector",
+        model_client=model_client,
+        system_message=SYSTEM_MESSAGE,
+    )
+

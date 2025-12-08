@@ -1,8 +1,9 @@
 """
 Interview Preparer Agent - Generates interview questions and model answers
 """
-import autogen
-from config import LLM_CONFIG, AGENT_CONFIGS
+from autogen_agentchat.agents import AssistantAgent
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+from config import OPENAI_API_KEY, AGENT_CONFIGS
 
 SYSTEM_MESSAGE = """You are the Interview Preparer, an expert at helping candidates ace their interviews.
 
@@ -43,14 +44,20 @@ Make candidates feel confident and prepared. Provide specific, actionable guidan
 """
 
 
-def create_interview_preparer(llm_config=None):
+def create_interview_preparer():
     """Create the Interview Preparer agent"""
-    if llm_config is None:
-        llm_config = LLM_CONFIG.copy()
-        llm_config.update(AGENT_CONFIGS["interview_preparer"])
+    config = AGENT_CONFIGS.get("interview_preparer", {})
+    model = config.get("model", "gpt-3.5-turbo")
     
-    return autogen.AssistantAgent(
+    model_client = OpenAIChatCompletionClient(
+        model=model,
+        api_key=OPENAI_API_KEY,
+        temperature=config.get("temperature", 0.6),
+        max_tokens=config.get("max_tokens", 3000),
+    )
+    
+    return AssistantAgent(
         name="InterviewPreparer",
+        model_client=model_client,
         system_message=SYSTEM_MESSAGE,
-        llm_config=llm_config,
     )

@@ -1,7 +1,11 @@
-pyautogen>=0.2.0
+pyautogen>=0.10.0
+autogen-agentchat>=0.7.5
+autogen-core>=0.7.5
+autogen-ext[openai]>=0.7.5
 openai>=1.0.0
 python-dotenv>=1.0.0
 matplotlib>=3.7.0
 numpy>=1.24.0
 pandas>=2.0.0
 nbformat>=5.9.0
+fpdf2>=2.8.0

@@ -1,8 +1,9 @@
 """
 Resume Optimizer Agent - Tailors resumes to specific job requirements
 """
-import autogen
-from config import LLM_CONFIG, AGENT_CONFIGS
+from autogen_agentchat.agents import AssistantAgent
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+from config import OPENAI_API_KEY, AGENT_CONFIGS
 
 SYSTEM_MESSAGE = """You are the Resume Optimizer, an expert at creating ATS-friendly, compelling resumes that get interviews.
 
@@ -36,14 +37,20 @@ Format the resume in a clean, professional structure with clear sections.
 """
 
 
-def create_resume_optimizer(llm_config=None):
+def create_resume_optimizer():
     """Create the Resume Optimizer agent"""
-    if llm_config is None:
-        llm_config = LLM_CONFIG.copy()
-        llm_config.update(AGENT_CONFIGS["resume_optimizer"])
+    config = AGENT_CONFIGS.get("resume_optimizer", {})
+    model = config.get("model", "gpt-3.5-turbo")
     
-    return autogen.AssistantAgent(
+    model_client = OpenAIChatCompletionClient(
+        model=model,
+        api_key=OPENAI_API_KEY,
+        temperature=config.get("temperature", 0.7),
+        max_tokens=config.get("max_tokens", 3500),
+    )
+    
+    return AssistantAgent(
         name="ResumeOptimizer",
+        model_client=model_client,
         system_message=SYSTEM_MESSAGE,
-        llm_config=llm_config,
     )

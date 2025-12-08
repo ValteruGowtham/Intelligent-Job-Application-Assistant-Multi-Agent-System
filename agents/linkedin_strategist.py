@@ -1,8 +1,9 @@
 """
 LinkedIn Strategist Agent - Creates engaging LinkedIn content for job search
 """
-import autogen
-from config import LLM_CONFIG, AGENT_CONFIGS
+from autogen_agentchat.agents import AssistantAgent
+from autogen_ext.models.openai import OpenAIChatCompletionClient
+from config import OPENAI_API_KEY, AGENT_CONFIGS
 
 SYSTEM_MESSAGE = """You are the LinkedIn Strategist, an expert at leveraging LinkedIn for career advancement and job search.
 
@@ -58,14 +59,20 @@ Create content that:
 """
 
 
-def create_linkedin_strategist(llm_config=None):
+def create_linkedin_strategist():
     """Create the LinkedIn Strategist agent"""
-    if llm_config is None:
-        llm_config = LLM_CONFIG.copy()
-        llm_config.update(AGENT_CONFIGS["linkedin_strategist"])
+    config = AGENT_CONFIGS.get("linkedin_strategist", {})
+    model = config.get("model", "gpt-3.5-turbo")
     
-    return autogen.AssistantAgent(
+    model_client = OpenAIChatCompletionClient(
+        model=model,
+        api_key=OPENAI_API_KEY,
+        temperature=config.get("temperature", 0.7),
+        max_tokens=config.get("max_tokens", 2000),
+    )
+    
+    return AssistantAgent(
         name="LinkedInStrategist",
+        model_client=model_client,
         system_message=SYSTEM_MESSAGE,
-        llm_config=llm_config,
     )
